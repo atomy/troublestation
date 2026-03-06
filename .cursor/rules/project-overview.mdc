@@ -1,0 +1,124 @@
+---
+description: Project overview and architecture for Trouble Station, a 2D space survival builder in Godot 4.5
+alwaysApply: true
+---
+
+# Trouble Station — Project Overview
+
+**Genre**: 2D top-down space survival / base builder  
+**Engine**: Godot 4.5, GL Compatibility renderer  
+**Main scene**: `res://scenes/Main.tscn`
+
+## Concept
+
+The player survives in space by building a space station from collected debris. Debris floats around the station and is collected by clicking it. Collected debris is spent to build station modules. More modules = more hull health and slower oxygen drain.
+
+## Architecture
+
+```
+Main.tscn (Node2D, Main.gd)
+├── World.tscn (Node2D, World.gd)
+│   ├── SpaceStation.tscn (Node2D, SpaceStation.gd)
+│   │   └── ModuleContainer (Node2D)
+│   │       └── CoreModule (Area2D, StationModule.gd)  ← always present
+│   ├── DebrisSpawner.tscn (Node2D, DebrisSpawner.gd)
+│   │   └── [Debris instances spawned at runtime]
+│   └── Camera2D
+└── HUD.tscn (CanvasLayer, HUD.gd)
+    ├── TopBar (HBoxContainer)        ← hull bar, O₂ bar, score — full width at top
+    ├── GameLogPanel (VBoxContainer)  ← left-side event log; build/destroy events with [MM:SS] timestamps
+    │   └── GameLogScroll → GameLogText (RichTextLabel, BBCode, max 40 entries, scrolls to bottom)
+    ├── BottomBar (HBoxContainer)     ← full-width bar at bottom (~81px), mirrors top bar style
+    │   ├── DebrisLabel               ← resource counter
+    │   ├── StandardBtn … EnergyBtn   ← one build button per module type (always visible, disabled when can't afford)
+    │   ├── CancelPlacementButton     ← visible only while placing
+    │   └── StatusLabel               ← placement feedback / error messages
+```
+
+## File Layout
+
+```
+scripts/
+  GameState.gd          — autoload singleton (debris count, signals, game-over logic)
+  Main.gd               — wires HUD to station, handles restart
+  World.gd              — exposes station node
+  HUD.gd                — reacts to GameState signals, manages placement mode, shows game over
+  GameOverScreen.gd     — overlay: shows reason label, final score, and restart button
+  station/
+    SpaceStation.gd     — module list, grid placement helpers, hull/O₂ recalculation (uses per-module get_oxygen_contribution()), pauses on game over; build_module_at(cell, type) is the build entry point; energy modules reduce survival point interval
+    StationModule.gd    — class_name StationModule; Type enum (STANDARD/O2/PROCESSING/ARMORED/ENERGY); per-type health/color/cost; TYPE_CONFIG has `"name"` (full display name for build buttons) and `"label"` (3-char tile label); processing modules tick +1 debris/8s; health bar, take_damage(), damage flash; destroys self at 0 HP
+  debris/
+    Debris.gd           — clickable floating debris (+2 debris on click); collides with modules (5 HP damage, explode burst tween)
+    DebrisSpawner.gd    — ring spawner with timer
+
+scenes/
+  Main.tscn, World.tscn, HUD.tscn, GameOverScreen.tscn
+  station/SpaceStation.tscn, StationModule.tscn
+  debris/Debris.tscn, DebrisSpawner.tscn
+```
+
+## Key Numbers
+
+| Constant | Value |
+|---|---|
+| Debris yield per click | 2 materials |
+| Core module health | 20 HP |
+| Hull integrity | sum of all module healths |
+| Base O₂ drain | 1.5 %/s |
+| Minimum O₂ drain | 0.3 %/s |
+| Module grid size | 64 px |
+| Debris spawn ring | 250–550 px radius |
+| Max simultaneous debris | 120 |
+| Spawn interval | 0.4 s |
+| Points: debris collected | 1 pt |
+| Points: module built | 5 pts |
+| Points: survival interval | 2 pts / 5 s (reduced by energy modules) |
+| Debris collision damage | 5 HP per hit |
+| Module explosion splash damage | 8 HP to each adjacent module |
+
+## Module Types
+
+| Type | Cost | Health | Special Effect |
+|---|---|---|---|
+| Standard | 5 | 10 HP | −0.15 O₂/s drain |
+| O2 | 5 | 10 HP | −0.30 O₂/s drain |
+| Processing | 8 | 10 HP | +1 debris every 8 s |
+| Armored | 8 | 30 HP | −0.10 O₂/s drain |
+| Energy | 6 | 10 HP | −0.5 s survival point interval |
+
+## Game Loop
+
+- Floating debris collides with station modules via `Area2D.area_entered`; deals 5 HP damage and explodes (burst tween + `queue_free`)
+- A module at 0 HP is destroyed: removed from `SpaceStation.modules`, `queue_free`d, station stats recalculated
+- Game ends when `station_health <= 0` (hull failure) or `oxygen_level <= 0` (suffocation)
+- `GameState.trigger_game_over(reason)` fires `game_over(reason)` signal and sets `is_game_over = true`
+- While `is_game_over`, `add_debris` and `spend_debris` are no-ops; `SpaceStation._process` is paused
+- `GameOverScreen` overlay appears in the HUD with the failure reason and a "Try Again" button
+- Restart: `GameState.reset()` then `get_tree().reload_current_scene()`
+
+## Autoload
+
+`GameState` (singleton) — `res://scripts/GameState.gd`  
+Signals: `debris_changed(count)`, `station_health_changed(current, max)`, `oxygen_changed(level, drain, gen)`, `game_over(reason)`, `points_changed(points)`, `module_destroyed(module_type)`, `module_hit(module_type, is_core)` 
+Methods: `add_debris(n)`, `spend_debris(n) → bool`, `update_station_health(c, m)`, `update_oxygen(level, drain, gen)`, `trigger_game_over(reason)`, `add_points(n)`, `reset()`
+
+## Module Placement Flow
+
+1. Player clicks "▼ Build" toggle → build menu opens with one button per module type
+2. Each button shows stats and cost; buttons disabled when debris < cost
+3. Player clicks a module type → HUD enters placement mode for that type
+4. Valid adjacent grid cells are highlighted (blue tint, `Polygon2D`) as a 2D overlay in the World
+5. A ghost module follows the mouse, green when valid, red when invalid or occupied
+6. Left-click on a valid cell: spends the type's cost in debris, spawns the module, exits placement mode
+7. Right-click or Escape: cancels without spending debris
+8. `SpaceStation.build_module_at(cell: Vector2i, type: StationModule.Type)` is the build entry point
+9. `HUD.set_station(station, world)` — world node required for correct mouse-to-world transform via `get_global_mouse_position()`
+
+## Conventions
+
+- All GDScript uses typed variables and return types
+- `@onready` + unique names (`%NodeName`) for HUD node references
+- Debris visual: irregular Polygon2D (grey), no texture needed
+- Module visual: square Polygon2D — green for core; color driven by `StationModule.TYPE_CONFIG` per type (teal=O2, orange=Processing, grey/red=Armored, yellow=Energy)
+- Background: dark `ColorRect` at z_index −10 (no texture asset needed)
+- Placement overlay: dynamically spawned `Node2D` (z_index 10) added as sibling of SpaceStation; freed on exit

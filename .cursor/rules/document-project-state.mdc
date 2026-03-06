@@ -1,0 +1,25 @@
+---
+description: Rule requiring AI agents to document significant project changes in the project-overview rule
+alwaysApply: true
+---
+
+# Keep Project Documentation Current
+
+After any session that adds new systems, scenes, scripts, or changes core architecture, update `.cursor/rules/project-overview.mdc` to reflect the new state.
+
+## What to update
+
+- **Architecture tree** — add new scenes or nodes
+- **File layout** — add new scripts or scenes
+- **Key numbers table** — add new tunable constants
+- **Autoload section** — add new signals or methods on GameState
+- **Conventions** — add new patterns agreed on during the session
+
+## When to update
+
+- A new scene or script file is created
+- A system's behaviour changes significantly (e.g. new resource type, new game mechanic)
+- New autoload signals or singletons are added
+- Core constants (costs, timers, sizes) change
+
+Keep the rule file concise — bullet points and tables, no lengthy prose.

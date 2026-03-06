@@ -1,0 +1,43 @@
+[gd_scene load_steps=4 format=3 uid="uid://spacestation_scene"]
+
+[ext_resource type="Script" path="res://scripts/station/SpaceStation.gd" id="1_station"]
+[ext_resource type="Script" path="res://scripts/station/StationModule.gd" id="2_module"]
+
+[sub_resource type="RectangleShape2D" id="1_coreshape"]
+size = Vector2(60, 60)
+
+[node name="SpaceStation" type="Node2D"]
+script = ExtResource("1_station")
+
+[node name="ModuleContainer" type="Node2D" parent="."]
+
+[node name="CoreModule" type="Area2D" parent="ModuleContainer"]
+script = ExtResource("2_module")
+groups = ["station_core"]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ModuleContainer/CoreModule"]
+shape = SubResource("1_coreshape")
+
+[node name="Visual" type="Polygon2D" parent="ModuleContainer/CoreModule"]
+polygon = PackedVector2Array(-30, -30, 30, -30, 30, 30, -30, 30)
+color = Color(0.15, 0.55, 0.35, 1.0)
+
+[node name="CoreLabel" type="Label" parent="ModuleContainer/CoreModule"]
+offset_left = -28.0
+offset_top = -10.0
+offset_right = 28.0
+offset_bottom = 10.0
+text = "CORE"
+horizontal_alignment = 1
+vertical_alignment = 1
+add_theme_font_size_override = 10
+
+[node name="HealthBar" type="ProgressBar" parent="ModuleContainer/CoreModule"]
+offset_left = -28.0
+offset_top = 22.0
+offset_right = 28.0
+offset_bottom = 30.0
+min_value = 0.0
+max_value = 20.0
+value = 20.0
+show_percentage = false

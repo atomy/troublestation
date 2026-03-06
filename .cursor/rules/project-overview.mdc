@@ -1,0 +1,261 @@
+---
+description: Project overview and architecture for Trouble Station, a 2D space survival builder in Godot 4.5
+alwaysApply: true
+---
+
+# Trouble Station — Project Overview
+
+**Genre**: 2D top-down space survival / base builder  
+**Engine**: Godot 4.5, GL Compatibility renderer  
+**Main scene**: `res://scenes/Main.tscn`
+
+## Concept
+
+The player survives in space by building a space station from collected debris. Debris floats around the station and is collected by clicking it. Collected debris is spent to build station modules. More modules = more hull health and slower oxygen drain.
+
+## Architecture
+
+```
+Main.tscn (Node2D, Main.gd)
+├── World.tscn (Node2D, World.gd)
+│   ├── SpaceStation.tscn (Node2D, SpaceStation.gd)
+│   │   └── ModuleContainer (Node2D)
+│   │       └── CoreModule (Area2D, StationModule.gd)  ← always present
+│   ├── DebrisSpawner.tscn (Node2D, DebrisSpawner.gd)
+│   │   └── [Debris instances spawned at runtime]
+│   ├── PlanetVisual (Node2D, PlanetVisual.gd)  ← planet surface, atmosphere, burn threshold line
+│   └── Camera2D
+└── HUD.tscn (CanvasLayer, HUD.gd)
+    ├── TopBar (HBoxContainer)        ← hull bar, O₂ bar, score, altitude panel — full width at top
+    ├── CheatMenuPanel (PanelContainer) ← left-side cheat toggles (below top bar)
+    │   └── Content (VBoxContainer)
+    │       ├── InvulnerableBtn       ← toggle: modules take no damage
+    │       ├── OxygenFreezeBtn       ← toggle: oxygen stops draining
+    │       ├── SpawnDebrisBtn        ← button: spawns one debris item
+    │       ├── SpawnRateLabel        ← displays current spawn rate (e.g. "Spawn: 2.5/s")
+    │       ├── SpawnRateRow (HBoxContainer)
+    │       │   ├── SpawnRateDownBtn  ← button: decreases spawn rate by 0.5/s
+    │       │   └── SpawnRateUpBtn    ← button: increases spawn rate by 0.5/s
+    │       ├── AltitudeRow100/50/10  ← buttons: change altitude by ±100/50/10 km
+    │       └── GravityAccelRow (HBoxContainer)
+    │           ├── GravityAccelDownBtn ← button: decreases gravity pull by 0.1 km/s
+    │           └── GravityAccelUpBtn   ← button: increases gravity pull by 0.1 km/s
+    ├── GameLogPanel (VBoxContainer)  ← left-side event log; build/destroy events with [MM:SS] timestamps
+    │   └── GameLogScroll → GameLogText (RichTextLabel, BBCode, max 40 entries, scrolls to bottom)
+    ├── BottomBar (HBoxContainer)     ← full-width bar at bottom (~81px), mirrors top bar style
+    │   ├── DebrisLabel               ← resource counter
+    │   ├── StandardBtn … ThrusterBtn ← one build button per module type (always visible, disabled when can't afford)
+    │   ├── CancelPlacementButton     ← visible only while placing
+    │   └── StatusLabel               ← placement feedback / error messages
+    ├── ModuleInfoPanel (PanelContainer) ← right-side panel shown when a module is selected
+    │   └── Content (VBoxContainer)
+    │       ├── TypeIcon + TypeNameLabel   ← module type display
+    │       ├── DescriptionLabel           ← module description text
+    │       ├── ModuleHealthBar            ← current HP / max HP
+    │       ├── RepairButton               ← gradual repair with VFX (0.4 HP/s)
+    │       └── RecycleButton              ← removes module, refunds 50% of build cost
+```
+
+## File Layout
+
+```
+scripts/
+  GameState.gd          — autoload singleton (debris count, altitude, signals, game-over logic)
+  SaveLoad.gd           — autoload singleton (save/load system, quicksave/quickload, test station loader)
+  Main.gd               — wires HUD to station, handles restart, F5/F6/F7 keybinds
+  World.gd              — exposes station node
+  HUD.gd                — reacts to GameState signals, manages placement mode, shows game over
+  GameOverScreen.gd     — overlay: shows reason label, final score, and restart button
+  PlanetVisual.gd       — renders planet surface, atmosphere layers, burn threshold line; moves with altitude
+  station/
+    SpaceStation.gd     — module list, grid placement helpers, hull/O₂ recalculation, gravity/altitude system, burn damage logic, connectivity checks; build_module_at(cell, type), would_disconnect_modules(module), destroy_disconnected_modules()
+    StationModule.gd    — class_name StationModule; Type enum (STANDARD/O2/PROCESSING/ARMORED/ENERGY/THRUSTER); per-type health/color/cost; TYPE_CONFIG; processing modules tick +1 debris/8s; health bar, take_damage(), destroy_disconnected(), burn VFX, repair-over-time VFX; start_repair_over_time(), cancel_repair(); destroys self at 0 HP
+  debris/
+    Debris.gd           — clickable floating debris (+2 debris on click); collides with modules (5 HP damage, explode burst tween)
+    DebrisSpawner.gd    — ring spawner with timer
+
+scenes/
+  Main.tscn, World.tscn, HUD.tscn, GameOverScreen.tscn
+  station/SpaceStation.tscn, StationModule.tscn
+  debris/Debris.tscn, DebrisSpawner.tscn
+
+shaders/
+  fire.gdshader           — procedural flame shader (5-tongue FBM noise flames)
+  reentry_trail.gdshader  — plasma trail shader for atmospheric re-entry (trailing flames)
+  bow_shock.gdshader      — leading edge compression wave shader (white-hot glow)
+  atmosphere_glow.gdshader, planet_surface.gdshader, starfield.gdshader
+
+saves/
+  test_station.json     — pre-built station (15 modules) for quick testing
+```
+
+## Key Numbers
+
+| Constant | Value |
+|---|---|
+| Debris yield per click | 2 materials |
+| Core module health | 20 HP |
+| Hull integrity | sum of all module healths |
+| Base O₂ drain | 1.5 %/s |
+| Minimum O₂ drain | 0.3 %/s |
+| Module grid size | 64 px |
+| Debris spawn ring | 250–550 px radius |
+| Max simultaneous debris | 120 |
+| Default spawn rate | 2.5 debris/s (adjustable via cheat: 0.5–10.0/s) |
+| Points: debris collected | 1 pt |
+| Points: module built | 5 pts |
+| Points: survival interval | 2 pts / 5 s (reduced by energy modules) |
+| Debris collision damage | 5 HP per hit |
+| Module explosion splash damage | 8 HP to each adjacent module |
+| Starting altitude | 150 km (above burn zone) |
+| Base gravity pull | 0.5 km/s |
+| Gravity acceleration | +0.02 km/s per second (default, adjustable via cheat) |
+| Thrust per thruster | 0.4 km/s upward |
+| Burn threshold | 100 km (Kármán line - edge of space) |
+| Burn damage rate | 0.3–3.0 HP/s (scales with depth: 0.3 at 100km, 3.0 at 0km) |
+| Burn depth per row | 30 km (more rows burn the deeper into zone) |
+| Repair cost formula | ceil(damage * (build_cost / max_health)) — full repair from 0 HP costs 100% of build cost |
+| Repair rate | 0.4 HP/s (gradual repair with VFX) |
+| Recycle return | 50% of build cost (floor) |
+
+## Module Types
+
+| Type | Cost | Health | Special Effect |
+|---|---|---|---|
+| Standard | 5 | 10 HP | Basic hull segment (no special effect) |
+| O2 | 5 | 10 HP | −0.30 O₂/s drain |
+| Processing | 8 | 10 HP | +1 debris every 8 s |
+| Armored | 8 | 30 HP | High HP, absorbs heavy impacts |
+| Energy | 6 | 10 HP | −0.5 s survival point interval |
+| Thruster | 7 | 10 HP | +0.4 km/s thrust (counters gravity); **no module can be placed directly below a thruster** (exhaust blocked) |
+
+## Game Loop
+
+- Floating debris collides with station modules via `Area2D.area_entered`; deals 5 HP damage and explodes (burst tween + `queue_free`)
+- A module at 0 HP is destroyed: removed from `SpaceStation.modules`, `queue_free`d, station stats recalculated
+- **Gravity system**: Station has altitude (starts 400 km). Gravity pulls down at increasing rate. Thruster modules provide upward thrust.
+- **Burn zone**: When altitude < 100 km (Kármán line), bottom-row modules take continuous burn damage with fire VFX. Damage scales with depth: 0.3 HP/s at 100 km up to 3.0 HP/s at 0 km. Deeper altitude also means more module rows burn.
+- Game ends when `station_health <= 0` (hull failure), `oxygen_level <= 0` (suffocation), or `altitude <= 0` (crashed into planet)
+- `GameState.trigger_game_over(reason)` fires `game_over(reason)` signal and sets `is_game_over = true`
+- While `is_game_over`, `add_debris` and `spend_debris` are no-ops; `SpaceStation._process` is paused
+- `GameOverScreen` overlay appears in the HUD with the failure reason and a "Try Again" button
+- Restart: `GameState.reset()` then `get_tree().reload_current_scene()`
+
+## Autoload
+
+`GameState` (singleton) — `res://scripts/GameState.gd`  
+Signals: `debris_changed(count)`, `station_health_changed(current, max)`, `oxygen_changed(level, drain, gen, leak)`, `game_over(reason)`, `points_changed(points)`, `module_destroyed(module_type)`, `module_disconnected(module_type)`, `module_hit(module_type, is_core)`, `altitude_changed(altitude, net_thrust, gravity_pull)`, `burn_zone_changed(is_burning)`, `module_selected(module)` 
+Properties: `selected_module: Node`, `is_placing: bool`, `cheat_invulnerable: bool`, `cheat_oxygen_freeze: bool` 
+Methods: `add_debris(n)`, `spend_debris(n) → bool`, `update_station_health(c, m)`, `update_oxygen(level, drain, gen, leak)`, `update_altitude(alt, net, grav)`, `set_burning(bool)`, `trigger_game_over(reason)`, `add_points(n)`, `select_module(module)`, `deselect_module()`, `reset()`
+
+`SaveLoad` (singleton) — `res://scripts/SaveLoad.gd`  
+Methods: `save_game(path)`, `load_game(path)`, `quicksave()`, `quickload()`, `load_test_station()`
+
+## Debug Keybinds
+
+| Key | Action |
+|---|---|
+| F4 | Add 100 debris |
+| F5 | Load test station (pre-built, 15 modules, 200 debris) |
+| F6 | Quicksave to `user://saves/quicksave.json` |
+| F7 | Quickload from quicksave |
+| Type "kill_core" | Destroy the core module (game over) |
+
+## Cheat Menu
+
+A cheat panel appears on the left side of the HUD (below the top bar) with the following controls:
+
+1. **Invulnerable** (toggle): When ON, all station modules are immune to damage (debris collisions, burn damage). Checked via `GameState.cheat_invulnerable` in `StationModule.take_damage()` and `take_burn_damage()`.
+2. **Oxygen Freeze** (toggle): When ON, oxygen level stops draining. Checked via `GameState.cheat_oxygen_freeze` in `SpaceStation._process()`.
+3. **Spawn Debris** (button): Spawns one debris item at a random off-screen position (calls `DebrisSpawner.spawn_debris_manual()`).
+4. **Rate - / Rate +** (buttons): Decrease or increase debris spawn rate by 0.5/s (range: 0.5–10.0/s). Modifies `DebrisSpawner.spawn_rate` directly.
+5. **Alt -100 / Alt +100 / Alt -50 / Alt +50 / Alt -10 / Alt +10** (buttons): Instantly change the station's altitude. Useful for testing burn zone mechanics.
+6. **Grav - / Grav +** (buttons): Decrease or increase gravity pull (downward speed) by 0.1 km/s. Modifies `SpaceStation.gravity_pull` directly. Useful for testing gravity mechanics.
+
+Cheat flags are reset to OFF on game restart via `GameState.reset()`. The cheat panel is hidden during game over.
+
+## Module Placement Flow
+
+1. Player clicks "▼ Build" toggle → build menu opens with one button per module type
+2. Each button shows stats and cost; buttons disabled when debris < cost
+3. Player clicks a module type → HUD enters placement mode for that type
+4. Valid adjacent grid cells are highlighted (blue tint, `Polygon2D`) as a 2D overlay in the World
+5. A ghost module follows the mouse, green when valid, red when invalid or occupied
+6. Left-click on a valid cell: spends the type's cost in debris, spawns the module, exits placement mode
+7. Right-click or Escape: cancels without spending debris
+8. `SpaceStation.build_module_at(cell: Vector2i, type: StationModule.Type)` is the build entry point
+9. `HUD.set_station(station, world)` — world node required for correct mouse-to-world transform via `get_global_mouse_position()`
+
+## Module Selection and Info Panel
+
+Click any station module to select it and show the Module Info Panel on the right:
+
+1. **Selection**: Left-click a module → `GameState.select_module(module)` → highlight appears, panel shows
+2. **Deselection**: Left-click empty space → `GameState.deselect_module()` → highlight hides, panel hides
+3. **Info Panel** displays: module type icon/name, description, health bar, Repair and Recycle buttons
+4. **Repair**: Costs debris proportional to damage (full repair from 0 HP = 100% of build cost). Heals gradually at 0.4 HP/s with welding spark VFX. Once started, continues until full health. Disabled at full health, during active repair, or insufficient debris.
+6. **Recycle**: Returns 50% of build cost, removes module. Disabled for core module or if recycling would disconnect other modules.
+7. `SpaceStation.recycle_module(module: StationModule) → bool` is the recycle entry point
+8. `StationModule.start_repair_over_time()`, `cancel_repair()`, `_finish_repair()` manage gradual repair
+9. Selection is blocked during placement mode (`GameState.is_placing`) and game over
+
+## Module Connectivity System
+
+All modules must remain connected to the core module. Connectivity is checked via 4-directional adjacency (up/down/left/right).
+
+1. **Recycle prevention**: Cannot recycle a module if doing so would leave other modules disconnected from the core. The Recycle button shows "would disconnect" and is disabled.
+2. **Destruction cascade**: When a module is destroyed (by damage), any modules that become disconnected from the core are automatically destroyed (drift away with fade-out VFX, no splash damage).
+3. `SpaceStation.would_disconnect_modules(module) → bool` checks if removing a module would disconnect others (BFS from core).
+4. `SpaceStation.get_connected_modules() → Array[Node]` returns all modules reachable from the core.
+5. `SpaceStation.destroy_disconnected_modules()` destroys all modules not connected to the core (called after module destruction).
+6. `StationModule.destroy_disconnected()` handles disconnected module removal (drift-away animation, emits `module_disconnected` signal).
+
+## Gravity System
+
+The station orbits above a planet and slowly drifts toward it due to increasing gravity:
+
+1. **Altitude**: Starts at 400 km (realistic ISS orbit), displayed in HUD. Planet visual moves up as altitude decreases.
+2. **Gravity pull**: Starts at 0.5 km/s, increases by 0.02 km/s every second (compounds over time).
+3. **Thrust**: Each Thruster module provides 0.4 km/s upward thrust. Net movement = thrust - gravity.
+4. **Burn zone**: Below 100 km (Kármán line), bottom-row modules take 3 HP/s burn damage with fire VFX. Every 30 km deeper adds another row of burning modules.
+5. **Game over**: At 0 km altitude, the station crashes into the planet.
+
+## Re-entry VFX System
+
+When the station enters the burn zone, a dramatic atmospheric re-entry effect is displayed:
+
+**Station-wide effects** (managed by `SpaceStation.gd`):
+- **Plasma envelope**: Semi-transparent orange glow surrounding the entire station
+- **Plasma trails**: 3 large flame streams (left/center/right) using `reentry_trail.gdshader`, positioned above the station and streaming upward (trailing behind descent)
+- **Bow shock**: White-hot compression wave at the bottom edge using `bow_shock.gdshader`
+- **Ablation particles**: GPU particles streaming upward from the station
+- **Heat tint**: All modules get an orange-red modulate tint
+
+**Per-module effects** (managed by `StationModule.gd`):
+- **Trailing flames**: 3 plasma trail ColorRects per burning module using `reentry_trail.gdshader`, positioned above each module
+- **Ablation sparks**: GPU particles streaming upward (trailing effect)
+- **Heat glow**: PointLight2D centered on module
+- **Smoke wisps**: Procedural Polygon2D smoke streaming upward
+
+**Intensity scaling**: All effects scale with `depth_ratio` (0.0 at 100km → 1.0 at 0km):
+- Trail length increases (0.8 → 2.0)
+- Trail intensity increases (0.6 → 1.4)
+- Particle velocity increases
+- Heat tint strengthens
+- Bow shock brightness increases
+
+Key methods:
+- `SpaceStation._create_reentry_vfx()`, `_update_reentry_vfx(depth_ratio)`, `_remove_reentry_vfx()`
+- `StationModule.update_burn_intensity(depth_ratio)`
+
+## Conventions
+
+- All GDScript uses typed variables and return types
+- `@onready` + unique names (`%NodeName`) for HUD node references
+- Debris visual: irregular Polygon2D (grey), no texture needed
+- Module visual: square Polygon2D — green for core; color driven by `StationModule.TYPE_CONFIG` per type (teal=O2, orange=Processing, grey/red=Armored, yellow=Energy, red-orange=Thruster)
+- Burn VFX: atmospheric re-entry style — plasma trails streaming upward (opposite descent direction) via `reentry_trail.gdshader`, station-wide bow shock and plasma envelope, depth-scaled intensity
+- Repair VFX: pulsing cyan glow + diamond-shaped welding spark particles (tween-animated)
+- Planet visual: curved Polygon2D surface + semi-transparent atmosphere layers + red burn threshold line
+- Background: dark `ColorRect` at z_index −10 (no texture asset needed)
+- Placement overlay: dynamically spawned `Node2D` (z_index 10) added as sibling of SpaceStation; freed on exit

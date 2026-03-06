@@ -1,0 +1,635 @@
+[gd_scene load_steps=6 format=3 uid="uid://hud_scene"]
+
+[ext_resource type="Script" path="res://scripts/HUD.gd" id="1_hud"]
+[ext_resource type="PackedScene" path="res://scenes/GameOverScreen.tscn" id="2_gameover"]
+[ext_resource type="PackedScene" path="res://scenes/DevConsole.tscn" id="3_console"]
+[ext_resource type="Theme" path="res://assets/hud_theme.tres" id="4_theme"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
+bg_color = Color(0.08, 0.12, 0.22, 0.94)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.3, 0.5, 0.7, 0.3)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+content_margin_left = 12.0
+content_margin_top = 12.0
+content_margin_right = 12.0
+content_margin_bottom = 12.0
+
+[node name="HUD" type="CanvasLayer"]
+script = ExtResource("1_hud")
+
+[node name="TopBarBackground" type="ColorRect" parent="."]
+anchor_left = 0.0
+anchor_top = 0.0
+anchor_right = 1.0
+anchor_bottom = 0.0
+offset_bottom = 110.0
+color = Color(0.08, 0.12, 0.22, 1.0)
+mouse_filter = 0
+
+[node name="TopBar" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+anchor_left = 0.0
+anchor_top = 0.0
+anchor_right = 1.0
+anchor_bottom = 0.0
+offset_left = 10.0
+offset_top = 5.0
+offset_right = -10.0
+offset_bottom = 105.0
+grow_vertical = 1
+theme = ExtResource("4_theme")
+theme_override_constants/separation = 12
+
+[node name="HealthPanel" type="VBoxContainer" parent="TopBar"]
+size_flags_horizontal = 3
+
+[node name="HealthTitle" type="Label" parent="TopBar/HealthPanel"]
+text = "HULL INTEGRITY"
+theme_override_colors/font_color = Color(0.8, 0.9, 1.0, 1.0)
+theme_override_font_sizes/font_size = 14
+
+[node name="HealthBar" type="ProgressBar" parent="TopBar/HealthPanel"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 26)
+size_flags_horizontal = 3
+max_value = 100.0
+value = 100.0
+show_percentage = false
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.8)
+theme_override_colors/font_outline_modulate = Color(0, 0, 0, 1)
+
+[node name="Label" type="Label" parent="TopBar/HealthPanel/HealthBar"]
+anchor_left = 0.0
+anchor_top = 0.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+text = "Hull: 100 / 100"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+mouse_filter = 2
+
+[node name="OxygenPanel" type="VBoxContainer" parent="TopBar"]
+size_flags_horizontal = 3
+
+[node name="OxygenTitle" type="Label" parent="TopBar/OxygenPanel"]
+text = "OXYGEN SATURATION"
+theme_override_colors/font_color = Color(0.6, 0.9, 1.0, 1.0)
+theme_override_font_sizes/font_size = 14
+
+[node name="OxygenBar" type="ProgressBar" parent="TopBar/OxygenPanel"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 26)
+size_flags_horizontal = 3
+max_value = 100.0
+value = 100.0
+show_percentage = false
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+
+[node name="Label" type="Label" parent="TopBar/OxygenPanel/OxygenBar"]
+anchor_left = 0.0
+anchor_top = 0.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+text = "O₂: 100.0%"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+mouse_filter = 2
+
+[node name="OxygenRateRow" type="HBoxContainer" parent="TopBar/OxygenPanel"]
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="OxygenDrainLabel" type="Label" parent="TopBar/OxygenPanel/OxygenRateRow"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+text = "▼ 1.50%/s"
+theme_override_colors/font_color = Color(1.0, 0.3, 0.3, 1.0)
+theme_override_font_sizes/font_size = 11
+
+[node name="LeakDrainLabel" type="Label" parent="TopBar/OxygenPanel/OxygenRateRow"]
+unique_name_in_owner = true
+visible = false
+text = "⚠ -0.00%/s"
+theme_override_colors/font_color = Color(1.0, 0.2, 0.2, 1.0)
+theme_override_font_sizes/font_size = 11
+
+[node name="OxygenGenLabel" type="Label" parent="TopBar/OxygenPanel/OxygenRateRow"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+text = "▲ 0.00%/s"
+horizontal_alignment = 2
+theme_override_colors/font_color = Color(0.3, 1.0, 0.4, 1.0)
+theme_override_font_sizes/font_size = 11
+
+[node name="PointsPanel" type="VBoxContainer" parent="TopBar"]
+size_flags_horizontal = 0
+size_flags_vertical = 4
+
+[node name="PointsTitle" type="Label" parent="TopBar/PointsPanel"]
+custom_minimum_size = Vector2(0, 16)
+text = "SCORE"
+vertical_alignment = 1
+theme_override_colors/font_color = Color(1.0, 0.85, 0.3, 1.0)
+theme_override_font_sizes/font_size = 11
+
+[node name="PointsLabel" type="Label" parent="TopBar/PointsPanel"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 28)
+text = "★  0"
+vertical_alignment = 1
+theme_override_colors/font_color = Color(1.0, 0.9, 0.4, 1.0)
+theme_override_font_sizes/font_size = 22
+
+[node name="PointsRateLabel" type="Label" parent="TopBar/PointsPanel"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 16)
+text = "+2 pts / 5s"
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.6, 0.75, 0.5, 1.0)
+theme_override_font_sizes/font_size = 11
+
+[node name="ScoreAltitudeSeparator" type="VSeparator" parent="TopBar"]
+size_flags_vertical = 3
+theme_override_constants/separation = 2
+theme_override_colors/separator_color = Color(1.0, 1.0, 1.0, 0.15)
+
+[node name="AltitudePanel" type="VBoxContainer" parent="TopBar"]
+size_flags_horizontal = 0
+size_flags_vertical = 4
+
+[node name="AltitudeTitle" type="Label" parent="TopBar/AltitudePanel"]
+custom_minimum_size = Vector2(0, 16)
+text = "ALTITUDE"
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.9, 0.7, 0.5, 1.0)
+theme_override_font_sizes/font_size = 11
+
+[node name="AltitudeValue" type="Label" parent="TopBar/AltitudePanel"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 28)
+text = "500 km"
+vertical_alignment = 1
+theme_override_colors/font_color = Color(1.0, 0.85, 0.6, 1.0)
+theme_override_font_sizes/font_size = 22
+
+[node name="AltitudeThrustLabel" type="Label" parent="TopBar/AltitudePanel"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 16)
+text = "▼ -0.50 km/s"
+vertical_alignment = 1
+theme_override_colors/font_color = Color(1.0, 0.5, 0.3, 1.0)
+theme_override_font_sizes/font_size = 11
+
+[node name="CheatMenuPanel" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+anchor_left = 0.0
+anchor_top = 0.0
+anchor_right = 0.0
+anchor_bottom = 0.0
+offset_left = 6.0
+offset_top = 120.0
+offset_right = 150.0
+offset_bottom = 500.0
+theme = ExtResource("4_theme")
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="Content" type="VBoxContainer" parent="CheatMenuPanel"]
+theme_override_constants/separation = 6
+
+[node name="CheatTitle" type="Label" parent="CheatMenuPanel/Content"]
+text = "CHEATS"
+theme_override_colors/font_color = Color(1.0, 0.4, 0.4, 1.0)
+theme_override_font_sizes/font_size = 11
+
+[node name="InvulnerableBtn" type="Button" parent="CheatMenuPanel/Content"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 28)
+toggle_mode = true
+text = "Invulnerable: OFF"
+theme_override_font_sizes/font_size = 11
+
+[node name="OxygenFreezeBtn" type="Button" parent="CheatMenuPanel/Content"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 28)
+toggle_mode = true
+text = "Oxygen Freeze: OFF"
+theme_override_font_sizes/font_size = 11
+
+[node name="SpawnDebrisBtn" type="Button" parent="CheatMenuPanel/Content"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 28)
+text = "Spawn Debris"
+theme_override_font_sizes/font_size = 11
+
+[node name="SpawnRateLabel" type="Label" parent="CheatMenuPanel/Content"]
+unique_name_in_owner = true
+text = "Spawn: 2.5/s"
+theme_override_colors/font_color = Color(0.6, 0.8, 1.0, 1.0)
+theme_override_font_sizes/font_size = 11
+
+[node name="SpawnRateRow" type="HBoxContainer" parent="CheatMenuPanel/Content"]
+theme_override_constants/separation = 4
+
+[node name="SpawnRateDownBtn" type="Button" parent="CheatMenuPanel/Content/SpawnRateRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 28)
+size_flags_horizontal = 3
+text = "Rate -"
+theme_override_font_sizes/font_size = 11
+
+[node name="SpawnRateUpBtn" type="Button" parent="CheatMenuPanel/Content/SpawnRateRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 28)
+size_flags_horizontal = 3
+text = "Rate +"
+theme_override_font_sizes/font_size = 11
+
+[node name="AltitudeRow100" type="HBoxContainer" parent="CheatMenuPanel/Content"]
+theme_override_constants/separation = 4
+
+[node name="AltitudeDown100Btn" type="Button" parent="CheatMenuPanel/Content/AltitudeRow100"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 28)
+size_flags_horizontal = 3
+text = "Alt -100"
+theme_override_font_sizes/font_size = 11
+
+[node name="AltitudeUp100Btn" type="Button" parent="CheatMenuPanel/Content/AltitudeRow100"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 28)
+size_flags_horizontal = 3
+text = "Alt +100"
+theme_override_font_sizes/font_size = 11
+
+[node name="AltitudeRow" type="HBoxContainer" parent="CheatMenuPanel/Content"]
+theme_override_constants/separation = 4
+
+[node name="AltitudeDownBtn" type="Button" parent="CheatMenuPanel/Content/AltitudeRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 28)
+size_flags_horizontal = 3
+text = "Alt -50"
+theme_override_font_sizes/font_size = 11
+
+[node name="AltitudeUpBtn" type="Button" parent="CheatMenuPanel/Content/AltitudeRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 28)
+size_flags_horizontal = 3
+text = "Alt +50"
+theme_override_font_sizes/font_size = 11
+
+[node name="AltitudeRow10" type="HBoxContainer" parent="CheatMenuPanel/Content"]
+theme_override_constants/separation = 4
+
+[node name="AltitudeDown10Btn" type="Button" parent="CheatMenuPanel/Content/AltitudeRow10"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 28)
+size_flags_horizontal = 3
+text = "Alt -10"
+theme_override_font_sizes/font_size = 11
+
+[node name="AltitudeUp10Btn" type="Button" parent="CheatMenuPanel/Content/AltitudeRow10"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 28)
+size_flags_horizontal = 3
+text = "Alt +10"
+theme_override_font_sizes/font_size = 11
+
+[node name="GravityAccelRow" type="HBoxContainer" parent="CheatMenuPanel/Content"]
+theme_override_constants/separation = 4
+
+[node name="GravityAccelDownBtn" type="Button" parent="CheatMenuPanel/Content/GravityAccelRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 28)
+size_flags_horizontal = 3
+text = "Grav -"
+theme_override_font_sizes/font_size = 11
+
+[node name="GravityAccelUpBtn" type="Button" parent="CheatMenuPanel/Content/GravityAccelRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 28)
+size_flags_horizontal = 3
+text = "Grav +"
+theme_override_font_sizes/font_size = 11
+
+[node name="KillCoreBtn" type="Button" parent="CheatMenuPanel/Content"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 28)
+text = "Kill Core"
+theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(1.0, 0.3, 0.3, 1.0)
+
+[node name="GameLogPanel" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+anchor_left = 0.0
+anchor_top = 1.0
+anchor_right = 0.0
+anchor_bottom = 1.0
+offset_left = 6.0
+offset_top = -88.0
+offset_right = 210.0
+offset_bottom = -92.0
+grow_vertical = 0
+theme = ExtResource("4_theme")
+mouse_filter = 2
+
+[node name="GameLogText" type="RichTextLabel" parent="GameLogPanel"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(198, 0)
+size_flags_horizontal = 3
+size_flags_vertical = 3
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
+theme_override_font_sizes/normal_font_size = 11
+theme_override_font_sizes/bold_font_size = 11
+mouse_filter = 2
+
+[node name="BottomBarBackground" type="ColorRect" parent="."]
+anchor_left = 0.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -88.0
+offset_bottom = 0.0
+color = Color(0.08, 0.12, 0.22, 1.0)
+mouse_filter = 0
+
+[node name="BottomBar" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+anchor_left = 0.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 12.0
+offset_top = -84.0
+offset_right = -12.0
+offset_bottom = -6.0
+theme = ExtResource("4_theme")
+theme_override_constants/separation = 10
+
+[node name="MaterialsPanel" type="VBoxContainer" parent="BottomBar"]
+size_flags_horizontal = 0
+size_flags_vertical = 4
+
+[node name="MaterialsTitle" type="Label" parent="BottomBar/MaterialsPanel"]
+text = "MATERIALS"
+theme_override_colors/font_color = Color(0.75, 0.75, 0.75, 1.0)
+theme_override_font_sizes/font_size = 11
+
+[node name="DebrisLabel" type="Label" parent="BottomBar/MaterialsPanel"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(90, 0)
+text = "⬡  0"
+theme_override_colors/font_color = Color(1.0, 0.85, 0.4, 1.0)
+theme_override_font_sizes/font_size = 22
+
+[node name="Separator" type="VSeparator" parent="BottomBar"]
+size_flags_vertical = 3
+theme_override_colors/separator_color = Color(1.0, 1.0, 1.0, 0.12)
+
+[node name="BuildTitle" type="Label" parent="BottomBar"]
+text = "BUILD"
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.75, 0.75, 0.75, 1.0)
+theme_override_font_sizes/font_size = 11
+
+[node name="StandardBtnWrap" type="Control" parent="BottomBar"]
+custom_minimum_size = Vector2(72, 72)
+size_flags_horizontal = 0
+size_flags_vertical = 4
+clip_contents = true
+
+[node name="StandardBtn" type="Button" parent="BottomBar/StandardBtnWrap"]
+unique_name_in_owner = true
+anchor_right = 1.0
+anchor_bottom = 1.0
+text = "Standard\n⬡ 5"
+theme_override_font_sizes/font_size = 12
+disabled = true
+metadata/module_type = 0
+
+[node name="O2BtnWrap" type="Control" parent="BottomBar"]
+custom_minimum_size = Vector2(72, 72)
+size_flags_horizontal = 0
+size_flags_vertical = 4
+clip_contents = true
+
+[node name="O2Btn" type="Button" parent="BottomBar/O2BtnWrap"]
+unique_name_in_owner = true
+anchor_right = 1.0
+anchor_bottom = 1.0
+text = "O₂ Module\n⬡ 5"
+theme_override_font_sizes/font_size = 12
+disabled = true
+metadata/module_type = 1
+
+[node name="ProcessingBtnWrap" type="Control" parent="BottomBar"]
+custom_minimum_size = Vector2(72, 72)
+size_flags_horizontal = 0
+size_flags_vertical = 4
+clip_contents = true
+
+[node name="ProcessingBtn" type="Button" parent="BottomBar/ProcessingBtnWrap"]
+unique_name_in_owner = true
+anchor_right = 1.0
+anchor_bottom = 1.0
+text = "Processing\n⬡ 8"
+theme_override_font_sizes/font_size = 12
+disabled = true
+metadata/module_type = 2
+
+[node name="ArmoredBtnWrap" type="Control" parent="BottomBar"]
+custom_minimum_size = Vector2(72, 72)
+size_flags_horizontal = 0
+size_flags_vertical = 4
+clip_contents = true
+
+[node name="ArmoredBtn" type="Button" parent="BottomBar/ArmoredBtnWrap"]
+unique_name_in_owner = true
+anchor_right = 1.0
+anchor_bottom = 1.0
+text = "Armored\n⬡ 8"
+theme_override_font_sizes/font_size = 12
+disabled = true
+metadata/module_type = 3
+
+[node name="EnergyBtnWrap" type="Control" parent="BottomBar"]
+custom_minimum_size = Vector2(72, 72)
+size_flags_horizontal = 0
+size_flags_vertical = 4
+clip_contents = true
+
+[node name="EnergyBtn" type="Button" parent="BottomBar/EnergyBtnWrap"]
+unique_name_in_owner = true
+anchor_right = 1.0
+anchor_bottom = 1.0
+text = "Energy\n⬡ 6"
+theme_override_font_sizes/font_size = 12
+disabled = true
+metadata/module_type = 4
+
+[node name="ThrusterBtnWrap" type="Control" parent="BottomBar"]
+custom_minimum_size = Vector2(72, 72)
+size_flags_horizontal = 0
+size_flags_vertical = 4
+clip_contents = true
+
+[node name="ThrusterBtn" type="Button" parent="BottomBar/ThrusterBtnWrap"]
+unique_name_in_owner = true
+anchor_right = 1.0
+anchor_bottom = 1.0
+text = "Thruster\n⬡ 7"
+theme_override_font_sizes/font_size = 12
+disabled = true
+metadata/module_type = 5
+
+[node name="Separator2" type="VSeparator" parent="BottomBar"]
+size_flags_vertical = 3
+theme_override_colors/separator_color = Color(1.0, 1.0, 1.0, 0.12)
+
+[node name="RightPanel" type="VBoxContainer" parent="BottomBar"]
+size_flags_horizontal = 0
+size_flags_vertical = 4
+
+[node name="CancelPlacementButton" type="Button" parent="BottomBar/RightPanel"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(180, 30)
+text = "✕  Cancel  [Esc]"
+visible = false
+theme_override_colors/font_color = Color(1.0, 0.5, 0.4, 1.0)
+
+[node name="StatusLabel" type="Label" parent="BottomBar/RightPanel"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(180, 0)
+text = ""
+autowrap_mode = 3
+theme_override_colors/font_color = Color(0.4, 1.0, 0.6, 1.0)
+theme_override_font_sizes/font_size = 12
+
+[node name="BottomPanel" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+
+[node name="ModuleInfoPanel" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 0
+anchor_left = 1.0
+anchor_top = 0.15
+anchor_right = 1.0
+anchor_bottom = 0.85
+offset_left = -232.0
+offset_right = -12.0
+grow_horizontal = 0
+mouse_filter = 0
+theme = ExtResource("4_theme")
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="Content" type="VBoxContainer" parent="ModuleInfoPanel"]
+theme_override_constants/separation = 8
+
+[node name="SectionTitle" type="Label" parent="ModuleInfoPanel/Content"]
+text = "MODULE INFO"
+theme_override_colors/font_color = Color(0.55, 0.6, 0.7, 1.0)
+theme_override_font_sizes/font_size = 11
+
+[node name="HeaderRow" type="HBoxContainer" parent="ModuleInfoPanel/Content"]
+theme_override_constants/separation = 10
+
+[node name="TypeIcon" type="ColorRect" parent="ModuleInfoPanel/Content/HeaderRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(36, 36)
+size_flags_vertical = 4
+color = Color(0.1, 0.55, 0.55, 1.0)
+
+[node name="TypeIconLabel" type="Label" parent="ModuleInfoPanel/Content/HeaderRow/TypeIcon"]
+unique_name_in_owner = true
+anchor_left = 0.0
+anchor_top = 0.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+text = "O₂"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 12
+
+[node name="TypeNameLabel" type="Label" parent="ModuleInfoPanel/Content/HeaderRow"]
+unique_name_in_owner = true
+size_flags_vertical = 4
+text = "O₂ Module"
+theme_override_colors/font_color = Color(0.9, 0.95, 1.0, 1.0)
+theme_override_font_sizes/font_size = 16
+
+[node name="DescriptionLabel" type="Label" parent="ModuleInfoPanel/Content"]
+unique_name_in_owner = true
+text = "Life-support module. Reduces O₂ drain by 0.30%/s."
+autowrap_mode = 3
+theme_override_colors/font_color = Color(0.7, 0.75, 0.85, 1.0)
+theme_override_font_sizes/font_size = 12
+
+[node name="Sep1" type="HSeparator" parent="ModuleInfoPanel/Content"]
+modulate = Color(1, 1, 1, 0.15)
+
+[node name="HealthTitle" type="Label" parent="ModuleInfoPanel/Content"]
+text = "HEALTH"
+theme_override_colors/font_color = Color(0.55, 0.6, 0.7, 1.0)
+theme_override_font_sizes/font_size = 11
+
+[node name="ModuleHealthBar" type="ProgressBar" parent="ModuleInfoPanel/Content"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 22)
+max_value = 10.0
+value = 10.0
+show_percentage = false
+
+[node name="HealthLabel" type="Label" parent="ModuleInfoPanel/Content/ModuleHealthBar"]
+anchor_left = 0.0
+anchor_top = 0.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+text = "HP: 10 / 10"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 12
+mouse_filter = 2
+
+[node name="Sep2" type="HSeparator" parent="ModuleInfoPanel/Content"]
+modulate = Color(1, 1, 1, 0.15)
+
+[node name="RepairButton" type="Button" parent="ModuleInfoPanel/Content"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 32)
+text = "Repair  ⬡ 0"
+theme_override_font_sizes/font_size = 13
+
+[node name="RecycleButton" type="Button" parent="ModuleInfoPanel/Content"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 32)
+text = "Recycle  (+⬡ 0)"
+theme_override_font_sizes/font_size = 13
+
+[node name="RecycleHint" type="Label" parent="ModuleInfoPanel/Content"]
+text = "Returns 50% of build cost"
+horizontal_alignment = 1
+theme_override_colors/font_color = Color(0.45, 0.5, 0.55, 1.0)
+theme_override_font_sizes/font_size = 10
+
+[node name="GameOverScreen" parent="." instance=ExtResource("2_gameover")]
+unique_name_in_owner = true
+
+[node name="DevConsole" parent="." instance=ExtResource("3_console")]

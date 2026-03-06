@@ -1,0 +1,154 @@
+{
+	"version": 1,
+	"game_state": {
+		"debris_count": 200,
+		"points": 50,
+		"altitude": 150.0,
+		"oxygen_level": 85.0,
+		"is_burning": false
+	},
+	"station": {
+		"oxygen_level": 85.0,
+		"gravity_pull": 0.5,
+		"altitude": 150.0,
+		"leak_bonus": 0.0
+	},
+	"modules": [
+		{
+			"cell_x": 0,
+			"cell_y": 0,
+			"type": 0,
+			"health": 20.0,
+			"max_health": 20.0,
+			"is_core": true
+		},
+		{
+			"cell_x": 1,
+			"cell_y": 0,
+			"type": 0,
+			"health": 10.0,
+			"max_health": 10.0,
+			"is_core": false
+		},
+		{
+			"cell_x": -1,
+			"cell_y": 0,
+			"type": 0,
+			"health": 10.0,
+			"max_health": 10.0,
+			"is_core": false
+		},
+		{
+			"cell_x": 2,
+			"cell_y": 0,
+			"type": 4,
+			"health": 10.0,
+			"max_health": 10.0,
+			"is_core": false
+		},
+		{
+			"cell_x": -2,
+			"cell_y": 0,
+			"type": 4,
+			"health": 10.0,
+			"max_health": 10.0,
+			"is_core": false
+		},
+		{
+			"cell_x": 3,
+			"cell_y": 0,
+			"type": 2,
+			"health": 10.0,
+			"max_health": 10.0,
+			"is_core": false
+		},
+		{
+			"cell_x": -3,
+			"cell_y": 0,
+			"type": 2,
+			"health": 10.0,
+			"max_health": 10.0,
+			"is_core": false
+		},
+		{
+			"cell_x": 0,
+			"cell_y": -1,
+			"type": 1,
+			"health": 10.0,
+			"max_health": 10.0,
+			"is_core": false
+		},
+		{
+			"cell_x": 0,
+			"cell_y": 1,
+			"type": 1,
+			"health": 10.0,
+			"max_health": 10.0,
+			"is_core": false
+		},
+		{
+			"cell_x": 1,
+			"cell_y": -1,
+			"type": 0,
+			"health": 10.0,
+			"max_health": 10.0,
+			"is_core": false
+		},
+		{
+			"cell_x": -1,
+			"cell_y": -1,
+			"type": 3,
+			"health": 30.0,
+			"max_health": 30.0,
+			"is_core": false
+		},
+		{
+			"cell_x": 1,
+			"cell_y": 1,
+			"type": 0,
+			"health": 10.0,
+			"max_health": 10.0,
+			"is_core": false
+		},
+		{
+			"cell_x": -1,
+			"cell_y": 1,
+			"type": 3,
+			"health": 30.0,
+			"max_health": 30.0,
+			"is_core": false
+		},
+		{
+			"cell_x": 2,
+			"cell_y": -1,
+			"type": 1,
+			"health": 10.0,
+			"max_health": 10.0,
+			"is_core": false
+		},
+		{
+			"cell_x": -2,
+			"cell_y": -1,
+			"type": 1,
+			"health": 10.0,
+			"max_health": 10.0,
+			"is_core": false
+		},
+		{
+			"cell_x": 2,
+			"cell_y": 1,
+			"type": 0,
+			"health": 10.0,
+			"max_health": 10.0,
+			"is_core": false
+		},
+		{
+			"cell_x": -2,
+			"cell_y": 1,
+			"type": 0,
+			"health": 10.0,
+			"max_health": 10.0,
+			"is_core": false
+		}
+	]
+}

@@ -1,0 +1,22 @@
+[gd_scene load_steps=5 format=3 uid="uid://world_scene"]
+
+[ext_resource type="Script" path="res://scripts/World.gd" id="1_world"]
+[ext_resource type="PackedScene" path="res://scenes/station/SpaceStation.tscn" id="2_station"]
+[ext_resource type="PackedScene" path="res://scenes/debris/DebrisSpawner.tscn" id="3_spawner"]
+[ext_resource type="Script" path="res://scripts/PlanetVisual.gd" id="4_planet"]
+
+[node name="World" type="Node2D"]
+script = ExtResource("1_world")
+
+[node name="SpaceStation" parent="." instance=ExtResource("2_station")]
+position = Vector2(0, 0)
+
+[node name="DebrisSpawner" parent="." instance=ExtResource("3_spawner")]
+position = Vector2(0, 0)
+
+[node name="PlanetVisual" type="Node2D" parent="."]
+script = ExtResource("4_planet")
+
+[node name="Camera2D" type="Camera2D" parent="."]
+position = Vector2(0, 0)
+zoom = Vector2(0.85, 0.85)

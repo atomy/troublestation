@@ -12,7 +12,7 @@ const TYPE_CONFIG: Dictionary = {
 	Type.PROCESSING: { "cost": 8,  "health": 10.0, "label": "PRO",  "name": "Processing", "color": Color(0.55, 0.35, 0.1, 1.0),  "border": Color(1.0, 0.65, 0.2,  1.0),  "description": "Automated salvage processor. Generates +1 debris every 8s." },
 	Type.ARMORED:    { "cost": 8,  "health": 30.0, "label": "ARM",  "name": "Armored",    "color": Color(0.35, 0.35, 0.35, 1.0), "border": Color(0.75, 0.2, 0.2,  1.0),  "description": "Reinforced plating with 30 HP. Absorbs heavy impacts." },
 	Type.ENERGY:     { "cost": 6,  "health": 10.0, "label": "NRG",  "name": "Energy",     "color": Color(0.5, 0.45, 0.0, 1.0),   "border": Color(1.0, 0.9,  0.2,  1.0),  "description": "Power module. Reduces survival point interval by 0.5s." },
-	Type.THRUSTER:   { "cost": 7,  "health": 10.0, "label": "THR",  "name": "Thruster",   "color": Color(0.6, 0.2, 0.1, 1.0),    "border": Color(1.0, 0.4, 0.15, 1.0),  "description": "Propulsion unit. Provides +0.4 km/s upward thrust." },
+	Type.THRUSTER:   { "cost": 7,  "health": 10.0, "label": "THR",  "name": "Thruster",   "color": Color(0.6, 0.2, 0.1, 1.0),    "border": Color(1.0, 0.4, 0.15, 1.0),  "description": "Propulsion unit. Provides +0.8 km/s upward thrust." },
 }
 
 # Oxygen drain reduction contributed by each type (per module)
@@ -22,7 +22,7 @@ const OXYGEN_CONTRIBUTION: Dictionary = {
 }
 
 # Thrust force per thruster module (km/s upward)
-const THRUSTER_FORCE: float = 0.4
+const THRUSTER_FORCE: float = 0.8
 
 # Debris generated per second by processing modules
 const PROCESSING_DEBRIS_INTERVAL: float = 8.0

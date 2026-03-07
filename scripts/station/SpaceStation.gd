@@ -7,7 +7,7 @@ const MODULE_SIZE: int = 64
 
 # Gravity system constants
 const GRAVITY_BASE: float = 0.5
-const GRAVITY_ACCELERATION_DEFAULT: float = 0.02
+const GRAVITY_ACCELERATION_DEFAULT: float = 0.004  # 80% lower than original 0.02
 var gravity_acceleration: float = GRAVITY_ACCELERATION_DEFAULT
 const BURN_THRESHOLD: float = 100.0  # Kármán line - edge of space
 const BURN_DAMAGE_BASE: float = 0.3  # Base burn damage at threshold

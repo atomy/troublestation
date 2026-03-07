@@ -1,7 +1,7 @@
 extends Node2D
 
 const MAX_DEBRIS: int = 120
-const DEFAULT_SPAWN_RATE: float = 2.5
+const DEFAULT_SPAWN_RATE: float = 1.5
 const MIN_SPAWN_RATE: float = 0.5
 const MAX_SPAWN_RATE: float = 10.0
 ## Extra world-unit padding beyond the viewport edge before debris can spawn.
@@ -32,7 +32,7 @@ func _ready() -> void:
 	_spawn_initial_batch()
 
 func _spawn_initial_batch() -> void:
-	for i in range(25):
+	for i in range(20):
 		_spawn_debris()
 
 func _on_spawn_timer() -> void:

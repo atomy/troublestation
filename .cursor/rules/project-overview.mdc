@@ -32,7 +32,7 @@ Main.tscn (Node2D, Main.gd)
     │       ├── InvulnerableBtn       ← toggle: modules take no damage
     │       ├── OxygenFreezeBtn       ← toggle: oxygen stops draining
     │       ├── SpawnDebrisBtn        ← button: spawns one debris item
-    │       ├── SpawnRateLabel        ← displays current spawn rate (e.g. "Spawn: 2.5/s")
+    │       ├── SpawnRateLabel        ← displays current spawn rate (e.g. "Spawn: 1.5/s")
     │       ├── SpawnRateRow (HBoxContainer)
     │       │   ├── SpawnRateDownBtn  ← button: decreases spawn rate by 0.5/s
     │       │   └── SpawnRateUpBtn    ← button: increases spawn rate by 0.5/s
@@ -101,7 +101,7 @@ saves/
 | Module grid size | 64 px |
 | Debris spawn ring | 250–550 px radius |
 | Max simultaneous debris | 120 |
-| Default spawn rate | 2.5 debris/s (adjustable via cheat: 0.5–10.0/s) |
+| Default spawn rate | 1.5 debris/s (adjustable via cheat: 0.5–10.0/s) |
 | Points: debris collected | 1 pt |
 | Points: module built | 5 pts |
 | Points: survival interval | 2 pts / 5 s (reduced by energy modules) |
@@ -109,8 +109,8 @@ saves/
 | Module explosion splash damage | 8 HP to each adjacent module |
 | Starting altitude | 150 km (above burn zone) |
 | Base gravity pull | 0.5 km/s |
-| Gravity acceleration | +0.02 km/s per second (default, adjustable via cheat) |
-| Thrust per thruster | 0.4 km/s upward |
+| Gravity acceleration | +0.004 km/s per second (default, adjustable via cheat) |
+| Thrust per thruster | 0.8 km/s upward |
 | Burn threshold | 100 km (Kármán line - edge of space) |
 | Burn damage rate | 0.3–3.0 HP/s (scales with depth: 0.3 at 100km, 3.0 at 0km) |
 | Burn depth per row | 30 km (more rows burn the deeper into zone) |
@@ -127,7 +127,7 @@ saves/
 | Processing | 8 | 10 HP | +1 debris every 8 s |
 | Armored | 8 | 30 HP | High HP, absorbs heavy impacts |
 | Energy | 6 | 10 HP | −0.5 s survival point interval |
-| Thruster | 7 | 10 HP | +0.4 km/s thrust (counters gravity); **no module can be placed directly below a thruster** (exhaust blocked) |
+| Thruster | 7 | 10 HP | +0.8 km/s thrust (counters gravity); **no module can be placed directly below a thruster** (exhaust blocked) |
 
 ## Game Loop
 
@@ -215,8 +215,8 @@ All modules must remain connected to the core module. Connectivity is checked vi
 The station orbits above a planet and slowly drifts toward it due to increasing gravity:
 
 1. **Altitude**: Starts at 400 km (realistic ISS orbit), displayed in HUD. Planet visual moves up as altitude decreases.
-2. **Gravity pull**: Starts at 0.5 km/s, increases by 0.02 km/s every second (compounds over time).
-3. **Thrust**: Each Thruster module provides 0.4 km/s upward thrust. Net movement = thrust - gravity.
+2. **Gravity pull**: Starts at 0.5 km/s, increases by 0.004 km/s every second (compounds over time).
+3. **Thrust**: Each Thruster module provides 0.8 km/s upward thrust. Net movement = thrust - gravity.
 4. **Burn zone**: Below 100 km (Kármán line), bottom-row modules take 3 HP/s burn damage with fire VFX. Every 30 km deeper adds another row of burning modules.
 5. **Game over**: At 0 km altitude, the station crashes into the planet.
 

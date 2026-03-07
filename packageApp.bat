@@ -1,15 +1,20 @@
 @echo off
 setlocal enabledelayedexpansion
 
-:: package.bat - Export Trouble Station for Web
-:: Usage: package.bat [release] [godot_path]
+:: packageApp.bat - Export Trouble Station for Windows (.exe)
+:: Usage: packageApp.bat [release] [godot_path]
 :: Examples:
-::   package.bat                          - Debug build, auto-find Godot
-::   package.bat release                  - Release build
-::   package.bat release "C:\Godot\godot.exe"
+::   packageApp.bat                          - Debug build, auto-find Godot
+::   packageApp.bat release                  - Release build
+::   packageApp.bat release "C:\Godot\godot.exe"
+::
+:: Requires: Windows Desktop export preset in Godot (Project -^> Export -^> Add -^> Windows Desktop).
+:: Install export templates: Editor -^> Manage Export Templates -^> Download
 
 set "EXPORT_MODE=debug"
 set "GODOT_PATH="
+set "EXPORT_PRESET=Windows Desktop"
+set "OUTPUT_EXE=build/Trouble Station.exe"
 
 :: Parse arguments
 if /i "%~1"=="release" (
@@ -19,7 +24,7 @@ if /i "%~1"=="release" (
     set "GODOT_PATH=%~1"
 )
 
-echo === Trouble Station Web Build ===
+echo === Trouble Station Windows Build ===
 echo.
 
 :: Find Godot executable
@@ -39,6 +44,7 @@ if %errorlevel%==0 (
 
 :: Check common locations
 for %%p in (
+    "M:\Godot_v4.6.1\Godot_v4.6.1-stable_win64.exe"
     "%LOCALAPPDATA%\Godot\godot.exe"
     "%ProgramFiles%\Godot\godot.exe"
     "C:\Godot\godot.exe"
@@ -54,7 +60,7 @@ for %%p in (
 echo ERROR: Could not find Godot executable.
 echo Please either:
 echo   1. Add Godot to your PATH
-echo   2. Run with: package.bat [release] "C:\path\to\godot.exe"
+echo   2. Run with: packageApp.bat [release] "C:\path\to\godot.exe"
 exit /b 1
 
 :found_godot
@@ -62,33 +68,29 @@ echo Using Godot: %GODOT%
 echo Export mode: %EXPORT_MODE%
 echo.
 
-:: Create output directory
-set "OUTPUT_DIR=%~dp0build.html"
+:: Create output directory for .exe
+set "OUTPUT_DIR=%~dp0build"
 if not exist "%OUTPUT_DIR%" (
     echo Creating output directory: %OUTPUT_DIR%
     mkdir "%OUTPUT_DIR%"
 )
 
 :: Run export
-echo Exporting Web build...
+echo Exporting Windows build...
 echo.
 
-"%GODOT%" --headless --path "%~dp0." --export-%EXPORT_MODE% "Web"
+"%GODOT%" --headless --path "%~dp0." --export-%EXPORT_MODE% "%EXPORT_PRESET%" "%OUTPUT_EXE%"
 
 if %errorlevel%==0 (
     echo.
     echo === Build Successful! ===
-    echo Output: %OUTPUT_DIR%\index.html
-    echo.
-    echo To test locally, you need a web server. Options:
-    echo   Python:  cd build.html ^&^& python -m http.server 8000
-    echo   Node:    npx serve build.html
-    echo   Then open: http://localhost:8000
+    echo Output: %OUTPUT_DIR%\Trouble Station.exe
 ) else (
     echo.
     echo === Build Failed ^(exit code: %errorlevel%^) ===
-    echo Make sure you have the Web export templates installed in Godot.
-    echo Go to: Editor -^> Manage Export Templates -^> Download
+    echo Make sure you have:
+    echo   1. Windows Desktop export preset: Project -^> Export -^> Add -^> Windows Desktop
+    echo   2. Export templates: Editor -^> Manage Export Templates -^> Download
     exit /b %errorlevel%
 )
 

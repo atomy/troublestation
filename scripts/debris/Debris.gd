@@ -1,4 +1,5 @@
 extends Area2D
+class_name Debris
 
 signal collected
 
@@ -14,7 +15,7 @@ const DIRECTION_SPREAD: float = 0.6
 ## How long debris burns before exploding (seconds).
 const BURN_DURATION: float = 1.5
 
-# Burn VFX constants
+# Burn VFX constants (full values; web uses reduced counts)
 const FLAME_PARTICLE_COUNT: int = 30
 const FLAME_LIFETIME: float = 0.5
 const SPARK_COUNT: int = 20
@@ -25,6 +26,10 @@ const LIGHT_ENERGY_BASE: float = 0.6
 const LIGHT_ENERGY_MAX: float = 1.0
 const LIGHT_SCALE: float = 2.5
 const RIM_GLOW_SCALE: float = 1.3
+# Web export: fewer particles and no light to avoid lag
+const FLAME_PARTICLE_COUNT_WEB: int = 12
+const SPARK_COUNT_WEB: int = 8
+const SMOKE_MAX_COUNT_WEB: int = 3
 
 var _velocity: Vector2
 var _rotation_speed: float
@@ -48,6 +53,8 @@ var _heat_tween: Tween = null
 static var _light_texture: Texture2D = null
 static var _spark_texture: Texture2D = null
 static var _flame_texture: Texture2D = null
+static var _flame_material: ParticleProcessMaterial = null
+static var _spark_material: ParticleProcessMaterial = null
 
 func _ready() -> void:
 	_rotation_speed = randf_range(ROTATION_SPEED_MIN, ROTATION_SPEED_MAX) * (1.0 if randf() > 0.5 else -1.0)
@@ -137,19 +144,48 @@ func _create_burn_vfx() -> void:
 	# 3. Create spark particles (bright dots)
 	_create_spark_particles()
 	
-	# 4. Create point light for heat glow
-	_create_burn_light()
+	# 4. Create point light for heat glow (skipped on web to avoid lag)
+	if not _is_web():
+		_create_burn_light()
 	
 	# 5. Start heat progression animation on debris visual
 	_start_heat_animation(visual)
 
-func _ensure_burn_resources() -> void:
+## Call at game startup to avoid lag when the first debris enters the burn zone.
+static func preload_burn_resources() -> void:
+	_ensure_burn_resources()
+
+## On web, render one frame of particles so the GPU pipeline compiles at startup.
+static func warmup_gpu_particles(parent: Node) -> void:
+	if OS.get_name() != "Web":
+		return
+	_ensure_burn_resources()
+	var n := Node2D.new()
+	n.position = Vector2(-10000, -10000)  # Off-screen
+	var p := GPUParticles2D.new()
+	p.amount = 1
+	p.lifetime = 0.1
+	p.process_material = _flame_material.duplicate()
+	p.texture = _flame_texture
+	p.emitting = true
+	n.add_child(p)
+	parent.add_child(n)
+	n.queue_free()  # Free at end of frame, after one draw
+
+static func _is_web() -> bool:
+	return OS.get_name() == "Web"
+
+static func _ensure_burn_resources() -> void:
 	if _light_texture == null:
 		_light_texture = _create_light_texture()
 	if _spark_texture == null:
 		_spark_texture = _create_spark_texture()
 	if _flame_texture == null:
 		_flame_texture = _create_flame_texture()
+	if _flame_material == null:
+		_flame_material = _create_flame_material()
+	if _spark_material == null:
+		_spark_material = _create_spark_material()
 
 func _create_rim_glow(visual: Polygon2D) -> void:
 	_rim_glow = Polygon2D.new()
@@ -168,88 +204,26 @@ func _create_rim_glow(visual: Polygon2D) -> void:
 
 func _create_flame_particles() -> void:
 	_flame_particles = GPUParticles2D.new()
-	_flame_particles.amount = FLAME_PARTICLE_COUNT
+	_flame_particles.amount = FLAME_PARTICLE_COUNT_WEB if _is_web() else FLAME_PARTICLE_COUNT
 	_flame_particles.lifetime = FLAME_LIFETIME
 	_flame_particles.explosiveness = 0.0
 	_flame_particles.z_index = 2
 	
-	var flame_mat := ParticleProcessMaterial.new()
-	flame_mat.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
-	flame_mat.emission_sphere_radius = 8.0
-	
-	# Direction set in _update_burn_orientation based on velocity
-	flame_mat.direction = Vector3(1, 0, 0)
-	flame_mat.spread = 25.0
-	
-	flame_mat.initial_velocity_min = 50.0
-	flame_mat.initial_velocity_max = 100.0
-	flame_mat.damping_min = 30.0
-	flame_mat.damping_max = 50.0
-	flame_mat.gravity = Vector3(0, 0, 0)
-	
-	# Larger scale for flame body
-	flame_mat.scale_min = 3.0
-	flame_mat.scale_max = 6.0
-	
-	# Color gradient: white-yellow core -> orange -> red -> fade
-	var color_ramp := Gradient.new()
-	color_ramp.set_color(0, Color(1.0, 0.95, 0.7, 0.9))
-	color_ramp.add_point(0.2, Color(1.0, 0.8, 0.3, 0.85))
-	color_ramp.add_point(0.5, Color(1.0, 0.5, 0.1, 0.7))
-	color_ramp.add_point(0.75, Color(0.9, 0.25, 0.05, 0.4))
-	color_ramp.set_color(1, Color(0.6, 0.1, 0.0, 0.0))
-	var color_tex := GradientTexture1D.new()
-	color_tex.gradient = color_ramp
-	flame_mat.color_ramp = color_tex
-	
-	# Scale curve: start large, shrink
-	var scale_curve := Curve.new()
-	scale_curve.add_point(Vector2(0.0, 1.0))
-	scale_curve.add_point(Vector2(0.3, 0.8))
-	scale_curve.add_point(Vector2(0.7, 0.4))
-	scale_curve.add_point(Vector2(1.0, 0.1))
-	var scale_tex := CurveTexture.new()
-	scale_tex.curve = scale_curve
-	flame_mat.scale_curve = scale_tex
-	
+	var flame_mat: ParticleProcessMaterial = _flame_material.duplicate()
+	flame_mat.direction = Vector3(1, 0, 0)  # Updated in _update_burn_orientation
 	_flame_particles.process_material = flame_mat
 	_flame_particles.texture = _flame_texture
 	add_child(_flame_particles)
 
 func _create_spark_particles() -> void:
 	_burn_sparks = GPUParticles2D.new()
-	_burn_sparks.amount = SPARK_COUNT
+	_burn_sparks.amount = SPARK_COUNT_WEB if _is_web() else SPARK_COUNT
 	_burn_sparks.lifetime = SPARK_LIFETIME
 	_burn_sparks.explosiveness = 0.0
 	_burn_sparks.z_index = 5
 	
-	var spark_mat := ParticleProcessMaterial.new()
-	spark_mat.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
-	spark_mat.emission_sphere_radius = 6.0
-	
-	# Direction set in _update_burn_orientation based on velocity
-	spark_mat.direction = Vector3(1, 0, 0)
-	spark_mat.spread = 40.0
-	
-	spark_mat.initial_velocity_min = 80.0
-	spark_mat.initial_velocity_max = 160.0
-	spark_mat.damping_min = 40.0
-	spark_mat.damping_max = 70.0
-	spark_mat.gravity = Vector3(0, 20, 0)
-	
-	spark_mat.scale_min = 1.0
-	spark_mat.scale_max = 2.0
-	
-	# Color gradient: bright yellow -> orange -> red -> fade out
-	var color_ramp := Gradient.new()
-	color_ramp.set_color(0, Color(1.0, 0.95, 0.5, 1.0))
-	color_ramp.add_point(0.3, Color(1.0, 0.7, 0.2, 0.9))
-	color_ramp.add_point(0.6, Color(1.0, 0.4, 0.1, 0.6))
-	color_ramp.set_color(1, Color(0.8, 0.2, 0.0, 0.0))
-	var color_tex := GradientTexture1D.new()
-	color_tex.gradient = color_ramp
-	spark_mat.color_ramp = color_tex
-	
+	var spark_mat: ParticleProcessMaterial = _spark_material.duplicate()
+	spark_mat.direction = Vector3(1, 0, 0)  # Updated in _update_burn_orientation
 	_burn_sparks.process_material = spark_mat
 	_burn_sparks.texture = _spark_texture
 	add_child(_burn_sparks)
@@ -284,7 +258,8 @@ func _start_heat_animation(visual: Node2D) -> void:
 func _spawn_smoke_wisp() -> void:
 	if get_parent() == null:
 		return
-	if _smoke_nodes.size() >= SMOKE_MAX_COUNT:
+	var smoke_cap: int = SMOKE_MAX_COUNT_WEB if _is_web() else SMOKE_MAX_COUNT
+	if _smoke_nodes.size() >= smoke_cap:
 		return
 	
 	var smoke := Polygon2D.new()
@@ -395,6 +370,61 @@ static func _create_flame_texture() -> Texture2D:
 			alpha = pow(alpha, 1.2)
 			img.set_pixel(x, y, Color(1.0, 1.0, 1.0, alpha))
 	return ImageTexture.create_from_image(img)
+
+static func _create_flame_material() -> ParticleProcessMaterial:
+	var mat := ParticleProcessMaterial.new()
+	mat.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	mat.emission_sphere_radius = 8.0
+	mat.direction = Vector3(1, 0, 0)
+	mat.spread = 25.0
+	mat.initial_velocity_min = 50.0
+	mat.initial_velocity_max = 100.0
+	mat.damping_min = 30.0
+	mat.damping_max = 50.0
+	mat.gravity = Vector3(0, 0, 0)
+	mat.scale_min = 3.0
+	mat.scale_max = 6.0
+	var color_ramp := Gradient.new()
+	color_ramp.set_color(0, Color(1.0, 0.95, 0.7, 0.9))
+	color_ramp.add_point(0.2, Color(1.0, 0.8, 0.3, 0.85))
+	color_ramp.add_point(0.5, Color(1.0, 0.5, 0.1, 0.7))
+	color_ramp.add_point(0.75, Color(0.9, 0.25, 0.05, 0.4))
+	color_ramp.set_color(1, Color(0.6, 0.1, 0.0, 0.0))
+	var color_tex := GradientTexture1D.new()
+	color_tex.gradient = color_ramp
+	mat.color_ramp = color_tex
+	var scale_curve := Curve.new()
+	scale_curve.add_point(Vector2(0.0, 1.0))
+	scale_curve.add_point(Vector2(0.3, 0.8))
+	scale_curve.add_point(Vector2(0.7, 0.4))
+	scale_curve.add_point(Vector2(1.0, 0.1))
+	var scale_tex := CurveTexture.new()
+	scale_tex.curve = scale_curve
+	mat.scale_curve = scale_tex
+	return mat
+
+static func _create_spark_material() -> ParticleProcessMaterial:
+	var mat := ParticleProcessMaterial.new()
+	mat.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	mat.emission_sphere_radius = 6.0
+	mat.direction = Vector3(1, 0, 0)
+	mat.spread = 40.0
+	mat.initial_velocity_min = 80.0
+	mat.initial_velocity_max = 160.0
+	mat.damping_min = 40.0
+	mat.damping_max = 70.0
+	mat.gravity = Vector3(0, 20, 0)
+	mat.scale_min = 1.0
+	mat.scale_max = 2.0
+	var color_ramp := Gradient.new()
+	color_ramp.set_color(0, Color(1.0, 0.95, 0.5, 1.0))
+	color_ramp.add_point(0.3, Color(1.0, 0.7, 0.2, 0.9))
+	color_ramp.add_point(0.6, Color(1.0, 0.4, 0.1, 0.6))
+	color_ramp.set_color(1, Color(0.8, 0.2, 0.0, 0.0))
+	var color_tex := GradientTexture1D.new()
+	color_tex.gradient = color_ramp
+	mat.color_ramp = color_tex
+	return mat
 
 func _explode_on_planet() -> void:
 	# Clean up burn VFX and remove debris immediately

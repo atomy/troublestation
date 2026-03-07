@@ -23,10 +23,16 @@ config/icon="res://icon.svg"
 
 GameState="*res://scripts/GameState.gd"
 SaveLoad="*res://scripts/SaveLoad.gd"
+EffectPreloader="*res://scripts/EffectPreloader.gd"
 
 [debug]
 
 file_logging/enable_file_logging=true
+
+[display]
+
+window/size/viewport_width=1600
+window/size/viewport_height=900
 
 [editor]
 
@@ -35,12 +41,6 @@ version_control/autoload_on_startup=true
 [physics]
 
 2d/default_gravity=0
-
-[display]
-
-window/size/viewport_width=1600
-window/size/viewport_height=900
-window/size/mode=0
 
 [rendering]
 

@@ -402,13 +402,17 @@ func _create_burn_vfx() -> void:
 	_burn_sparks.texture = _spark_texture
 	add_child(_burn_sparks)
 
-func _ensure_burn_resources() -> void:
+## Call at game startup to avoid lag when the first module enters the burn zone.
+static func preload_burn_resources() -> void:
+	_ensure_burn_resources()
+
+static func _ensure_burn_resources() -> void:
 	if _reentry_envelope_shader == null:
 		_reentry_envelope_shader = load("res://shaders/module_reentry_envelope.gdshader")
 	if _spark_texture == null:
 		_spark_texture = _create_spark_texture()
 
-func _create_spark_texture() -> Texture2D:
+static func _create_spark_texture() -> Texture2D:
 	var img := Image.create(8, 8, false, Image.FORMAT_RGBA8)
 	var center := Vector2(3.5, 3.5)
 	for x in range(8):

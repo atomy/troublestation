@@ -62,6 +62,7 @@ Main.tscn (Node2D, Main.gd)
 scripts/
   GameState.gd          — autoload singleton (debris count, altitude, signals, game-over logic)
   SaveLoad.gd           — autoload singleton (save/load system, quicksave/quickload, test station loader)
+  EffectPreloader.gd    — autoload; preloads burn/re-entry shaders and textures at startup to avoid first-use lag
   Main.gd               — wires HUD to station, handles restart, F5/F6/F7 keybinds
   World.gd              — exposes station node
   HUD.gd                — reacts to GameState signals, manages placement mode, shows game over
@@ -148,8 +149,11 @@ Signals: `debris_changed(count)`, `station_health_changed(current, max)`, `oxyge
 Properties: `selected_module: Node`, `is_placing: bool`, `cheat_invulnerable: bool`, `cheat_oxygen_freeze: bool` 
 Methods: `add_debris(n)`, `spend_debris(n) → bool`, `update_station_health(c, m)`, `update_oxygen(level, drain, gen, leak)`, `update_altitude(alt, net, grav)`, `set_burning(bool)`, `trigger_game_over(reason)`, `add_points(n)`, `select_module(module)`, `deselect_module()`, `reset()`
 
-`SaveLoad` (singleton) — `res://scripts/SaveLoad.gd`  
+`SaveLoad` (singleton) — `res://scripts/SaveLoad.gd`
 Methods: `save_game(path)`, `load_game(path)`, `quicksave()`, `quickload()`, `load_test_station()`
+
+`EffectPreloader` (singleton) — `res://scripts/EffectPreloader.gd`
+Preloads burn/re-entry effect resources in `_ready()` (module envelope shader + spark texture, debris light/spark/flame textures, starfield/planet shaders and texture) to avoid lag when the first burning effect is shown.
 
 ## Debug Keybinds
 
